@@ -4,15 +4,45 @@
     --bg-dark: #050103;
     --surface: rgba(16, 4, 8, 0.88);
     --surface-elevated: rgba(26, 6, 13, 0.92);
+
+    /* Couleur d'accentuation par défaut (Crimson) */
     --primary: #ff1a40;
-    --primary-glow: rgba(255, 26, 64, 0.35);
-    --primary-dim: rgba(255, 26, 64, 0.15);
-    --border-subtle: rgba(255, 26, 64, 0.22);
+    --primary-dark: #b80022;
+    --primary-soft: #ff5c77;
+    --primary-glow: color-mix(in srgb, var(--primary) 35%, transparent);
+    --primary-dim: color-mix(in srgb, var(--primary) 15%, transparent);
+    --border-subtle: color-mix(in srgb, var(--primary) 22%, transparent);
+
     --text-main: #ffffff;
     --text-muted: #b88a95;
     --success: #00e676;
     --gold: #ffcc00;
     --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- VARIANTES DE COULEUR (à appliquer sur <body> ou .container) --- */
+[data-theme="cyan"], .theme-cyan {
+    --primary: #00e5ff;
+    --primary-dark: #0088a3;
+    --primary-soft: #70f3ff;
+}
+
+[data-theme="violet"], .theme-violet {
+    --primary: #b537ff;
+    --primary-dark: #6a00b8;
+    --primary-soft: #d48cff;
+}
+
+[data-theme="emerald"], .theme-emerald {
+    --primary: #00e676;
+    --primary-dark: #008c48;
+    --primary-soft: #69f0ae;
+}
+
+[data-theme="amber"], .theme-amber {
+    --primary: #ff9100;
+    --primary-dark: #b25900;
+    --primary-soft: #ffbc66;
 }
 
 * {
@@ -25,14 +55,14 @@
 
 body {
     background-color: var(--bg-dark);
-    background-image: 
-        radial-gradient(circle at 50% -10%, rgba(255, 26, 64, 0.22) 0%, transparent 55%),
-        radial-gradient(circle at 90% 110%, rgba(110, 0, 25, 0.18) 0%, transparent 45%);
+    background-image:
+        radial-gradient(circle at 50% -10%, var(--primary-dim) 0%, transparent 55%),
+        radial-gradient(circle at 90% 110%, color-mix(in srgb, var(--primary-dark) 45%, transparent) 0%, transparent 45%);
     color: var(--text-main);
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100dvh; /* Gère mieux la barre d'adresse mobile que 100vh */
+    min-height: 100dvh;
     padding: 16px;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
@@ -40,7 +70,6 @@ body {
 
 .container {
     background: var(--surface);
-    /* Blur réduit à 10px : même rendu visuel, 2x moins gourmand sur GPU mobile */
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--border-subtle);
@@ -48,7 +77,7 @@ body {
     padding: 24px 20px;
     width: 100%;
     max-width: 440px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 25px rgba(255, 26, 64, 0.12);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 25px var(--primary-dim);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -100,12 +129,12 @@ h1 {
 
 .progress-badge {
     background: var(--primary-dim);
-    border: 1px solid rgba(255, 26, 64, 0.5);
+    border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
     padding: 4px 12px;
     border-radius: 20px;
     font-family: 'Orbitron', sans-serif;
     font-size: 11px;
-    color: #ff5c77;
+    color: var(--primary-soft);
     font-weight: 700;
     letter-spacing: 1px;
 }
@@ -118,7 +147,7 @@ h1 {
 }
 
 .setup-content label {
-    color: #ff7a90;
+    color: var(--primary-soft);
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -150,10 +179,10 @@ h1 {
 }
 
 .mode-btn.selected {
-    background: linear-gradient(135deg, rgba(255, 26, 64, 0.25), rgba(80, 0, 20, 0.45));
+    background: linear-gradient(135deg, var(--primary-dim), color-mix(in srgb, var(--primary-dark) 45%, transparent));
     color: var(--text-main);
     border-color: var(--primary);
-    box-shadow: 0 0 14px rgba(255, 26, 64, 0.25);
+    box-shadow: 0 0 14px var(--primary-dim);
 }
 
 input, select {
@@ -171,12 +200,12 @@ input, select {
 
 input:focus, select:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(255, 26, 64, 0.18);
+    box-shadow: 0 0 0 3px var(--primary-dim);
 }
 
 /* --- BOUTONS --- */
 .btn {
-    background: linear-gradient(135deg, #ff1a40 0%, #b80022 100%);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
     border: none;
     color: var(--text-main);
     padding: 16px 20px;
@@ -187,7 +216,7 @@ input:focus, select:focus {
     font-weight: 800;
     letter-spacing: 1.2px;
     text-align: center;
-    box-shadow: 0 6px 20px rgba(255, 26, 64, 0.35);
+    box-shadow: 0 6px 20px var(--primary-glow);
     width: 100%;
     text-transform: uppercase;
     transition: transform 0.15s var(--ease-snappy), filter 0.2s ease;
@@ -203,9 +232,9 @@ input:focus, select:focus {
 }
 
 .btn-danger {
-    background: linear-gradient(135deg, #7a0018, #42000d);
+    background: linear-gradient(135deg, var(--primary-dark), color-mix(in srgb, var(--primary-dark) 50%, #000));
     box-shadow: none;
-    border: 1px solid rgba(255, 26, 64, 0.3);
+    border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
     font-size: 11px;
     padding: 6px 12px;
     border-radius: 8px;
@@ -224,7 +253,7 @@ input:focus, select:focus {
 }
 
 .player-tag {
-    color: #ff4766;
+    color: var(--primary-soft);
     font-weight: 800;
 }
 
@@ -277,7 +306,7 @@ input:focus, select:focus {
 }
 
 .opt-btn:hover:not(:disabled) {
-    background: rgba(48, 8, 20, 0.95);
+    background: color-mix(in srgb, var(--primary-dark) 35%, var(--surface-elevated));
     border-color: var(--primary);
     transform: translate3d(4px, 0, 0);
 }
@@ -294,10 +323,10 @@ input:focus, select:focus {
 }
 
 .opt-btn.wrong {
-    background: linear-gradient(135deg, #7a0018, #42000d) !important;
+    background: linear-gradient(135deg, var(--primary-dark), color-mix(in srgb, var(--primary-dark) 50%, #000)) !important;
     border-color: var(--primary) !important;
     color: #fff !important;
-    box-shadow: 0 0 15px rgba(255, 26, 64, 0.35) !important;
+    box-shadow: 0 0 15px var(--primary-glow) !important;
 }
 
 /* --- TIMER BAR (60 FPS GPU SCALING) --- */
@@ -313,9 +342,8 @@ input:focus, select:focus {
 .timer-bar {
     height: 100%;
     width: 100%;
-    background: linear-gradient(90deg, #ff1a40, #ff6680);
+    background: linear-gradient(90deg, var(--primary), var(--primary-soft));
     transform-origin: left center;
-    /* NOTE JS : anime transform: scaleX(ratio) au lieu de width pour 0 saccade */
     transition: transform 0.2s linear;
     will-change: transform;
 }
@@ -344,7 +372,7 @@ input:focus, select:focus {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .loading-text {
-    color: #ff5c77;
+    color: var(--primary-soft);
     font-family: 'Orbitron', sans-serif;
     font-size: 13px;
     letter-spacing: 1.5px;
@@ -386,5 +414,6 @@ input:focus, select:focus {
 .rank-score {
     font-family: 'Orbitron', sans-serif;
     font-size: 13px;
-    color: #ff4766;
+    color: var(--primary-soft);
     }
+    
