@@ -5,8 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CRIMSON QUIZ</title>
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#ff1a40">
+    <meta name="theme-color" id="meta-theme-color" content="#ff1a40">
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* Pastilles de sélection de thème */
+        .theme-picker {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .theme-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s var(--ease-snappy), border-color 0.2s ease;
+        }
+        .theme-dot:active { transform: scale(0.9); }
+        .theme-dot.active {
+            border-color: #fff;
+            transform: scale(1.12);
+            box-shadow: 0 0 10px currentColor;
+        }
+        .screen-title {
+            color: var(--primary-soft);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+        }
+        .screen-subtitle {
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+    </style>
 </head>
 <body>
 
@@ -19,13 +50,24 @@
         <!-- ÉCRAN CONFIGURATION -->
         <div id="setup-screen" class="screen active">
             <div class="setup-content">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label style="margin: 0;">Couleur du thème</label>
+                    <div class="theme-picker" id="theme-picker">
+                        <button type="button" class="theme-dot active" data-set-theme="" style="background:#ff1a40; color:#ff1a40;" aria-label="Crimson"></button>
+                        <button type="button" class="theme-dot" data-set-theme="cyan" style="background:#00e5ff; color:#00e5ff;" aria-label="Cyan"></button>
+                        <button type="button" class="theme-dot" data-set-theme="violet" style="background:#b537ff; color:#b537ff;" aria-label="Violet"></button>
+                        <button type="button" class="theme-dot" data-set-theme="emerald" style="background:#00e676; color:#00e676;" aria-label="Emerald"></button>
+                        <button type="button" class="theme-dot" data-set-theme="amber" style="background:#ff9100; color:#ff9100;" aria-label="Amber"></button>
+                    </div>
+                </div>
+
                 <label>Mode de jeu</label>
                 <div class="mode-selector">
                     <div class="mode-btn selected" id="btn-mode-solo" onclick="setGameMode('solo')">👤 Solo</div>
                     <div class="mode-btn" id="btn-mode-local" onclick="setGameMode('local')">👥 Local (Pass)</div>
                 </div>
 
-                <div id="local-players-group" class="hidden">
+                <div id="local-players-group" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
                     <label>Pseudos (séparés par des virgules)</label>
                     <input type="text" id="players-input" value="Joueur 1, Joueur 2" placeholder="Ex: Brayan, Seth, Alex">
                 </div>
@@ -55,8 +97,8 @@
 
         <!-- ÉCRAN PASS (MODE LOCAL) -->
         <div id="pass-screen" class="screen hidden" style="justify-content: center; text-align: center; gap: 20px;">
-            <h2 style="color: #ff3355; font-size: 22px;">📱 Tour Suivant !</h2>
-            <p id="pass-msg" style="font-size: 16px; color: #fff; line-height: 1.5;"></p>
+            <h2 class="screen-title">📱 Tour Suivant !</h2>
+            <p id="pass-msg" style="font-size: 16px; color: var(--text-main); line-height: 1.5;"></p>
             <button class="btn" onclick="startCurrentPlayerTurn()">▶️ Je suis prêt !</button>
         </div>
 
@@ -96,12 +138,12 @@
 
         <!-- ÉCRAN CLASSEMENT / FIN -->
         <div id="score-screen" class="screen hidden" style="justify-content: center; text-align: center; gap: 15px;">
-            <h2 style="color: #ff3355; font-size: 22px;" id="end-title">🏆 Session Terminée !</h2>
-            <p id="final-score-text" style="font-size: 15px; color: #aa7780;"></p>
+            <h2 class="screen-title" id="end-title">🏆 Session Terminée !</h2>
+            <p class="screen-subtitle" id="final-score-text"></p>
 
             <div class="leaderboard" id="leaderboard-container"></div>
 
-            <div style="padding: 0;">
+            <div>
                 <button class="btn" onclick="resetToSetup()">🔄 Rejouer</button>
             </div>
         </div>
@@ -109,6 +151,35 @@
 
     <script src="app.js"></script>
     <script>
+      // Gestion des thèmes + persistance locale
+      const themeHexMap = {
+        '': '#ff1a40',
+        'cyan': '#00e5ff',
+        'violet': '#b537ff',
+        'emerald': '#00e676',
+        'amber': '#ff9100'
+      };
+
+      function applyTheme(themeName) {
+        if (themeName) {
+          document.body.dataset.theme = themeName;
+        } else {
+          delete document.body.dataset.theme;
+        }
+        document.getElementById('meta-theme-color').content = themeHexMap[themeName] || '#ff1a40';
+        document.querySelectorAll('.theme-dot').forEach(dot => {
+          dot.classList.toggle('active', dot.dataset.setTheme === themeName);
+        });
+        localStorage.setItem('crimson_quiz_theme', themeName);
+      }
+
+      document.querySelectorAll('.theme-dot').forEach(dot => {
+        dot.addEventListener('click', () => applyTheme(dot.dataset.setTheme));
+      });
+
+      const savedTheme = localStorage.getItem('crimson_quiz_theme');
+      if (savedTheme !== null) applyTheme(savedTheme);
+
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js')
           .then(() => console.log("Service Worker OK"))
@@ -117,4 +188,3 @@
     </script>
 </body>
 </html>
-
