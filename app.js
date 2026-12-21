@@ -1,6 +1,9 @@
 import { saveScore, fetchLeaderboard } from './db.js';
 
 const AI_API_URL = 'https://christus-s-apis.vercel.app/api/na/ai/gemini';
+const PROFILE_KEY = 'crimson_quiz_profile';
+
+let playerProfile = { name: '', nickname: '' };
 
 let currentGameMode = 'solo';
 let playersList = [];
@@ -30,6 +33,67 @@ const loadingMessages = [
     "✨ Analyse des pièges et génération des options..."
 ];
 
+// --- PROFIL JOUEUR ---
+function loadSavedProfile() {
+    try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        playerProfile = {
+            name: String(parsed?.name || '').trim(),
+            nickname: String(parsed?.nickname || '').trim()
+        };
+        const nameInput = document.getElementById('profile-name-input');
+        const nickInput = document.getElementById('profile-nickname-input');
+        if (nameInput) nameInput.value = playerProfile.name;
+        if (nickInput) nickInput.value = playerProfile.nickname;
+        updateLobbyBadge();
+    } catch {
+        playerProfile = { name: '', nickname: '' };
+    }
+}
+
+function updateLobbyBadge() {
+    const badge = document.getElementById('lobby-player-badge');
+    if (!badge) return;
+    const label = playerProfile.nickname || playerProfile.name || 'Joueur';
+    badge.textContent = `👤 ${label}`;
+}
+
+function goToWelcomeScreen() {
+    clearAllTimers();
+    showScreen('welcome-screen');
+    document.getElementById('progress-indicator').innerText = 'Accueil';
+}
+
+function goToProfileScreen() {
+    clearAllTimers();
+    loadSavedProfile();
+    showScreen('profile-screen');
+    document.getElementById('progress-indicator').innerText = 'Profil';
+}
+
+function saveProfileAndEnterLobby() {
+    const name = document.getElementById('profile-name-input').value.trim();
+    const nickname = document.getElementById('profile-nickname-input').value.trim();
+
+    if (!name || !nickname) {
+        alert('Entre ton nom et ton surnom pour continuer.');
+        return;
+    }
+
+    playerProfile = {
+        name: name.slice(0, 24),
+        nickname: nickname.slice(0, 24)
+    };
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(playerProfile));
+    updateLobbyBadge();
+
+    showScreen('setup-screen');
+    document.getElementById('progress-indicator').innerText = 'Salle';
+}
+
+// --- NAVIGATION ---
 function setGameMode(mode) {
     currentGameMode = mode;
     document.getElementById('btn-mode-solo').classList.toggle('selected', mode === 'solo');
@@ -40,7 +104,15 @@ function setGameMode(mode) {
 function showScreen(screenId) {
     if (screenTransitionTimeout) clearTimeout(screenTransitionTimeout);
 
-    const screens = ['setup-screen', 'pass-screen', 'loading-screen', 'quiz-screen', 'score-screen'];
+    const screens = [
+        'welcome-screen',
+        'profile-screen',
+        'setup-screen',
+        'pass-screen',
+        'loading-screen',
+        'quiz-screen',
+        'score-screen'
+    ];
     const target = document.getElementById(screenId);
     if (!target) return;
 
@@ -149,7 +221,8 @@ async function startQuizSession() {
             playersList = rawPlayers.split(',').map(p => p.trim()).filter(Boolean);
             if (playersList.length === 0) playersList = ['Joueur 1', 'Joueur 2'];
         } else {
-            playersList = ['Joueur'];
+            const soloDisplay = playerProfile.nickname || playerProfile.name || 'Joueur';
+            playersList = [soloDisplay];
         }
 
         currentPlayerIndex = 0;
@@ -376,6 +449,7 @@ function endPlayerTurn() {
 
 async function renderGlobalLeaderboard(container, maxResults = 20) {
     const loadingEl = document.createElement('p');
+    loadingEl.className = 'lb-status';
     loadingEl.textContent = 'Chargement du classement global...';
     container.appendChild(loadingEl);
 
@@ -385,6 +459,7 @@ async function renderGlobalLeaderboard(container, maxResults = 20) {
 
         if (!rows.length) {
             const emptyEl = document.createElement('p');
+            emptyEl.className = 'lb-status';
             emptyEl.textContent = 'Aucun score enregistré pour le moment.';
             container.appendChild(emptyEl);
             return;
@@ -424,7 +499,6 @@ async function showFinalLeaderboard() {
 
     const totalQuestions = questionsList.length || 10;
 
-    // Sauvegarde Firestore en fin de session
     for (const p of localScores) {
         try {
             await saveScore({
@@ -441,7 +515,7 @@ async function showFinalLeaderboard() {
 
     if (currentGameMode === 'solo') {
         document.getElementById('end-title').innerText = '🏆 Session Terminée !';
-        document.getElementById('final-score-text').innerText = `Tu as obtenu ${localScores[0].score} / ${totalQuestions} bonnes réponses !`;
+        document.getElementById('final-score-text').innerText = `Bravo ${localScores[0].name} ! Tu as obtenu ${localScores[0].score} / ${totalQuestions} bonnes réponses !`;
     } else {
         document.getElementById('end-title').innerText = `🥇 ${localScores[0].name} Remporte la Partie !`;
         document.getElementById('final-score-text').innerText = 'Classement local de la session :';
@@ -470,11 +544,17 @@ async function showFinalLeaderboard() {
 
 function resetToSetup() {
     clearAllTimers();
+    updateLobbyBadge();
     showScreen('setup-screen');
-    document.getElementById('progress-indicator').innerText = 'Config';
+    document.getElementById('progress-indicator').innerText = 'Salle';
 }
 
+loadSavedProfile();
+
 Object.assign(window, {
+    goToWelcomeScreen,
+    goToProfileScreen,
+    saveProfileAndEnterLobby,
     setGameMode,
     startQuizSession,
     startCurrentPlayerTurn,
