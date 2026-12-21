@@ -1,3 +1,4 @@
+import { saveScore, fetchLeaderboard } from './db.js';
 
 const AI_API_URL = 'https://christus-s-apis.vercel.app/api/na/ai/gemini';
 
@@ -5,6 +6,9 @@ let currentGameMode = 'solo';
 let playersList = [];
 let currentPlayerIndex = 0;
 let localScores = [];
+
+let currentCategory = 'Culture Générale';
+let currentDifficulty = 'Moyen';
 
 let questionsList = [];
 let currentIndex = 0;
@@ -88,7 +92,6 @@ function isMatchingAnswer(optionText, answerValue, optionsList) {
 
     if (normOpt === normAns) return true;
 
-    // Si l'IA renvoie "A", "B", "C", "D" ou "Option A"
     const letterMatch = normAns.match(/^(?:option\s*)?([a-d])$/i);
     if (letterMatch) {
         const idx = letterMatch[1].toLowerCase().charCodeAt(0) - 97;
@@ -137,9 +140,9 @@ async function startQuizSession() {
     clearAllTimers();
 
     try {
-        const category = document.getElementById('category-input').value.trim() || 'Culture Générale';
+        currentCategory = document.getElementById('category-input').value.trim() || 'Culture Générale';
         const questionCount = Number(document.getElementById('count-select').value) || 10;
-        const difficulty = document.getElementById('difficulty-select').value || 'Moyen';
+        currentDifficulty = document.getElementById('difficulty-select').value || 'Moyen';
 
         if (currentGameMode === 'local') {
             const rawPlayers = document.getElementById('players-input').value;
@@ -164,7 +167,7 @@ async function startQuizSession() {
             msgElement.innerText = loadingMessages[msgIdx];
         }, 2200);
 
-        const prompt = `Génère exactement ${questionCount} questions de quiz uniques sur le thème "${category}" avec un niveau de difficulté "${difficulty}".
+        const prompt = `Génère exactement ${questionCount} questions de quiz uniques sur le thème "${currentCategory}" avec un niveau de difficulté "${currentDifficulty}".
 Réponds STRICTEMENT sous forme d'un tableau JSON (aucun texte avant ou après, pas de markdown).
 Structure attendue :
 [
@@ -371,7 +374,46 @@ function endPlayerTurn() {
     }
 }
 
-function showFinalLeaderboard() {
+async function renderGlobalLeaderboard(container, maxResults = 20) {
+    const loadingEl = document.createElement('p');
+    loadingEl.textContent = 'Chargement du classement global...';
+    container.appendChild(loadingEl);
+
+    try {
+        const rows = await fetchLeaderboard(maxResults);
+        loadingEl.remove();
+
+        if (!rows.length) {
+            const emptyEl = document.createElement('p');
+            emptyEl.textContent = 'Aucun score enregistré pour le moment.';
+            container.appendChild(emptyEl);
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        rows.forEach((entry, idx) => {
+            const item = document.createElement('div');
+            item.className = `rank-item ${idx === 0 ? 'winner' : ''}`;
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'rank-name';
+            nameSpan.textContent = `${idx === 0 ? '👑 ' : `#${idx + 1} `}${entry.name || 'CRIMSON'}`;
+
+            const scoreSpan = document.createElement('span');
+            scoreSpan.className = 'rank-score';
+            scoreSpan.textContent = `${entry.score ?? 0} / ${entry.total ?? 10} pts`;
+
+            item.append(nameSpan, scoreSpan);
+            fragment.appendChild(item);
+        });
+        container.appendChild(fragment);
+    } catch (err) {
+        console.error('Erreur lecture Firestore :', err);
+        loadingEl.textContent = 'Classement global indisponible.';
+    }
+}
+
+async function showFinalLeaderboard() {
     showScreen('score-screen');
     document.getElementById('progress-indicator').innerText = 'Classement';
 
@@ -380,14 +422,31 @@ function showFinalLeaderboard() {
     const container = document.getElementById('leaderboard-container');
     container.innerHTML = '';
 
+    const totalQuestions = questionsList.length || 10;
+
+    // Sauvegarde Firestore en fin de session
+    for (const p of localScores) {
+        try {
+            await saveScore({
+                name: p.name,
+                score: p.score,
+                total: totalQuestions,
+                categorie: currentCategory,
+                difficulte: currentDifficulty
+            });
+        } catch (err) {
+            console.warn('Échec sauvegarde Firestore :', err);
+        }
+    }
+
     if (currentGameMode === 'solo') {
         document.getElementById('end-title').innerText = '🏆 Session Terminée !';
-        document.getElementById('final-score-text').innerText = `Tu as obtenu ${localScores[0].score} / ${questionsList.length} bonnes réponses !`;
+        document.getElementById('final-score-text').innerText = `Tu as obtenu ${localScores[0].score} / ${totalQuestions} bonnes réponses !`;
     } else {
         document.getElementById('end-title').innerText = `🥇 ${localScores[0].name} Remporte la Partie !`;
-        document.getElementById('final-score-text').innerText = 'Classement général des joueurs :';
+        document.getElementById('final-score-text').innerText = 'Classement local de la session :';
 
-        const fragment = document.createDocumentFragment();
+        const localFragment = document.createDocumentFragment();
         localScores.forEach((p, idx) => {
             const item = document.createElement('div');
             item.className = `rank-item ${idx === 0 ? 'winner' : ''}`;
@@ -398,13 +457,15 @@ function showFinalLeaderboard() {
 
             const scoreSpan = document.createElement('span');
             scoreSpan.className = 'rank-score';
-            scoreSpan.textContent = `${p.score} / ${questionsList.length} pts`;
+            scoreSpan.textContent = `${p.score} / ${totalQuestions} pts`;
 
             item.append(nameSpan, scoreSpan);
-            fragment.appendChild(item);
+            localFragment.appendChild(item);
         });
-        container.appendChild(fragment);
+        container.appendChild(localFragment);
     }
+
+    await renderGlobalLeaderboard(container, 20);
 }
 
 function resetToSetup() {
@@ -412,3 +473,17 @@ function resetToSetup() {
     showScreen('setup-screen');
     document.getElementById('progress-indicator').innerText = 'Config';
 }
+
+Object.assign(window, {
+    setGameMode,
+    startQuizSession,
+    startCurrentPlayerTurn,
+    confirmQuit,
+    resetToSetup,
+    renderLeaderboard: (limitCount = 20) => {
+        const container = document.getElementById('leaderboard-container');
+        if (!container) return Promise.resolve();
+        container.innerHTML = '';
+        return renderGlobalLeaderboard(container, limitCount);
+    }
+});
