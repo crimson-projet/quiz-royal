@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crimson-quiz-v6';
+const CACHE_NAME = 'crimson-quiz-v7';
 
 const ASSETS = [
   './',
