@@ -1,9 +1,11 @@
 {
+  "id": "./",
   "name": "CRIMSON QUIZ",
   "short_name": "CrimsonQuiz",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#050001",
+  "background_color": "#040103",
   "theme_color": "#ff1a40",
   "icons": [
     {
