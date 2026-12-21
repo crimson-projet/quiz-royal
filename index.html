@@ -161,7 +161,7 @@
                     <option value="Difficile">Difficile (Expert)</option>
                 </select>
             </div>
-            
+
             <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
                 <button type="button" class="btn" onclick="startQuizSession()">🚀 Lancer la session</button>
                 <button type="button" class="btn" id="btn-open-leaderboard">🏆 Classement global</button>
@@ -189,8 +189,8 @@
             <div>
                 <div class="stats-bar">
                     <div>
-                        <span class="player-tag" id="current-player-name">Joueur</span> | 
-                        <span id="score-text">Score : 0</span> | 
+                        <span class="player-tag" id="current-player-name">Joueur</span> |
+                        <span id="score-text">Score : 0</span> |
                         <span id="streak-text">🔥 0</span>
                     </div>
                     <button type="button" class="btn btn-danger" onclick="confirmQuit()">🛑 Fin</button>
@@ -223,7 +223,7 @@
         </div>
     </div>
 
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=6"></script>
     <script>
       const themeHexMap = {
         '': '#ff1a40',
@@ -253,15 +253,43 @@
       const savedTheme = localStorage.getItem('crimson_quiz_theme');
       if (savedTheme !== null) applyTheme(savedTheme);
 
-      document.getElementById('btn-open-leaderboard')?.addEventListener('click', () => {
+      function fallbackShowScreen(id, badge) {
         document.querySelectorAll('.screen').forEach(s => {
           s.classList.remove('active');
           s.classList.add('hidden');
         });
-        const scoreScreen = document.getElementById('score-screen');
-        scoreScreen.classList.remove('hidden');
-        scoreScreen.classList.add('active');
-        document.getElementById('progress-indicator').innerText = 'Classement';
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove('hidden');
+          requestAnimationFrame(() => el.classList.add('active'));
+        }
+        const ind = document.getElementById('progress-indicator');
+        if (ind && badge) ind.textContent = badge;
+      }
+
+      function fallbackSaveProfileAndEnterLobby() {
+        const name = (document.getElementById('profile-name-input')?.value || '').trim();
+        const nickname = (document.getElementById('profile-nickname-input')?.value || '').trim();
+        if (!name || !nickname) {
+          alert('Entre ton nom et ton surnom pour continuer.');
+          return;
+        }
+        localStorage.setItem('crimson_quiz_profile', JSON.stringify({
+          name: name.slice(0, 24),
+          nickname: nickname.slice(0, 24)
+        }));
+        const badge = document.getElementById('lobby-player-badge');
+        if (badge) badge.textContent = `👤 ${nickname.slice(0, 24)}`;
+        fallbackShowScreen('setup-screen', 'Salle');
+      }
+
+      window.goToWelcomeScreen = window.goToWelcomeScreen || (() => fallbackShowScreen('welcome-screen', 'Accueil'));
+      window.goToProfileScreen = window.goToProfileScreen || (() => fallbackShowScreen('profile-screen', 'Profil'));
+      window.saveProfileAndEnterLobby = window.saveProfileAndEnterLobby || fallbackSaveProfileAndEnterLobby;
+      window.resetToSetup = window.resetToSetup || (() => fallbackShowScreen('setup-screen', 'Salle'));
+
+      document.getElementById('btn-open-leaderboard')?.addEventListener('click', () => {
+        fallbackShowScreen('score-screen', 'Classement');
         document.getElementById('end-title').textContent = '🏆 Classement Global';
         document.getElementById('final-score-text').textContent = 'Top joueurs CRIMSON QUIZ';
         if (typeof window.renderLeaderboard === 'function') {
@@ -270,9 +298,9 @@
       });
 
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js')
-          .then(() => console.log("Service Worker OK"))
-          .catch((err) => console.log("Erreur SW:", err));
+        navigator.serviceWorker.register('./sw.js?v=6')
+          .then(() => console.log('Service Worker OK'))
+          .catch((err) => console.log('Erreur SW:', err));
       }
     </script>
 </body>
