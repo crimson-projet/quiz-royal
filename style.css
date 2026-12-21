@@ -466,10 +466,17 @@ input:focus, select:focus {
     scrollbar-color: var(--primary) transparent;
 }
 
+.lb-status {
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 10px 0;
+}
+
 .rank-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     background: rgba(10, 2, 5, 0.85);
     border: 1px solid var(--border-subtle);
     border-left: 3px solid var(--border-subtle);
@@ -488,11 +495,21 @@ input:focus, select:focus {
     color: var(--text-main);
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rank-meta {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-left: auto;
+    white-space: nowrap;
 }
 
 .rank-score {
     font-family: 'Orbitron', sans-serif;
     font-size: 13px;
     color: var(--primary-soft);
-    }
-    
+    white-space: nowrap;
+}
