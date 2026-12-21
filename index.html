@@ -37,6 +37,15 @@
             font-size: 15px;
             color: var(--text-muted);
         }
+        .lb-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 14px;
+        }
     </style>
 </head>
 <body>
@@ -90,8 +99,9 @@
                 </select>
             </div>
             
-            <div style="margin-top: 15px;">
+            <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
                 <button class="btn" onclick="startQuizSession()">🚀 Lancer la session</button>
+                <button type="button" class="btn" id="btn-open-leaderboard">🏆 Classement global</button>
             </div>
         </div>
 
@@ -149,7 +159,7 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script type="module" src="./app.js"></script>
     <script>
       // Gestion des thèmes + persistance locale
       const themeHexMap = {
@@ -180,8 +190,24 @@
       const savedTheme = localStorage.getItem('crimson_quiz_theme');
       if (savedTheme !== null) applyTheme(savedTheme);
 
+      // Bouton rapide pour ouvrir #score-screen et charger Firestore
+      document.getElementById('btn-open-leaderboard')?.addEventListener('click', () => {
+        document.querySelectorAll('.screen').forEach(s => {
+          s.classList.remove('active');
+          s.classList.add('hidden');
+        });
+        const scoreScreen = document.getElementById('score-screen');
+        scoreScreen.classList.remove('hidden');
+        scoreScreen.classList.add('active');
+        document.getElementById('end-title').textContent = '🏆 Classement Global';
+        document.getElementById('final-score-text').textContent = 'Top joueurs CRIMSON QUIZ';
+        if (typeof window.renderLeaderboard === 'function') {
+          window.renderLeaderboard(20);
+        }
+      });
+
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js')
+        navigator.serviceWorker.register('./sw.js')
           .then(() => console.log("Service Worker OK"))
           .catch((err) => console.log("Erreur SW:", err));
       }
