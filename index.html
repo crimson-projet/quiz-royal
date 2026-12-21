@@ -8,7 +8,6 @@
     <meta name="theme-color" id="meta-theme-color" content="#ff1a40">
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Pastilles de sélection de thème */
         .theme-picker {
             display: flex;
             gap: 10px;
@@ -36,15 +35,41 @@
         .screen-subtitle {
             font-size: 15px;
             color: var(--text-muted);
+            line-height: 1.4;
         }
-        .lb-row {
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            clip-path: none;
+            border-radius: 4px;
+            font-size: 12px;
+            padding: 12px 16px;
+        }
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+        .welcome-box {
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
-            padding: 8px 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            font-size: 14px;
+            justify-content: center;
+            text-align: center;
+            gap: 18px;
+            flex: 1;
+            padding: 20px 0;
+        }
+        .profile-badge {
+            font-size: 12px;
+            color: var(--primary-soft);
+            background: var(--primary-dim);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 700;
+            letter-spacing: 0.5px;
         }
     </style>
 </head>
@@ -53,12 +78,50 @@
     <div class="container">
         <div class="header">
             <h1>🎯 CRIMSON QUIZ</h1>
-            <div class="progress-badge" id="progress-indicator">Config</div>
+            <div class="progress-badge" id="progress-indicator">Accueil</div>
         </div>
 
-        <!-- ÉCRAN CONFIGURATION -->
-        <div id="setup-screen" class="screen active">
+        <!-- ÉCRAN 1 : ACCUEIL -->
+        <div id="welcome-screen" class="screen active">
+            <div class="welcome-box">
+                <h2 class="screen-title" style="font-size: 22px; line-height: 1.3;">
+                    Bienvenue dans le site<br>CRIMSON QUIZ
+                </h2>
+                <p class="screen-subtitle">
+                    Teste tes connaissances, grimpe dans le classement global et domine l'arène.
+                </p>
+                <div style="width: 100%; margin-top: 10px;">
+                    <button type="button" class="btn" onclick="goToProfileScreen()">🚀 START</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ÉCRAN 2 : CRÉATION DE PROFIL (NOM + SURNOM) -->
+        <div id="profile-screen" class="screen hidden">
+            <div class="setup-content" style="justify-content: center; flex: 1;">
+                <h2 class="screen-title" style="text-align: center; margin-bottom: 6px;">Créer ton profil</h2>
+                <p class="screen-subtitle" style="text-align: center; margin-bottom: 10px;">
+                    Entre ton nom et ton surnom pour accéder à la salle de jeux.
+                </p>
+
+                <label for="profile-name-input">Ton nom</label>
+                <input type="text" id="profile-name-input" placeholder="Ex: Brayan" maxlength="24">
+
+                <label for="profile-nickname-input">Ton surnom (affiché dans le classement)</label>
+                <input type="text" id="profile-nickname-input" placeholder="Ex: CRIMSON" maxlength="24">
+            </div>
+
+            <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
+                <button type="button" class="btn" onclick="saveProfileAndEnterLobby()">▶️ Continuer vers la salle</button>
+                <button type="button" class="btn btn-secondary" onclick="goToWelcomeScreen()">⬅️ Retour</button>
+            </div>
+        </div>
+
+        <!-- ÉCRAN 3 : SALLE DE JEUX (CONFIG) -->
+        <div id="setup-screen" class="screen hidden">
             <div class="setup-content">
+                <div class="profile-badge" id="lobby-player-badge">👤 Joueur : —</div>
+
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="margin: 0;">Couleur du thème</label>
                     <div class="theme-picker" id="theme-picker">
@@ -100,8 +163,9 @@
             </div>
             
             <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
-                <button class="btn" onclick="startQuizSession()">🚀 Lancer la session</button>
+                <button type="button" class="btn" onclick="startQuizSession()">🚀 Lancer la session</button>
                 <button type="button" class="btn" id="btn-open-leaderboard">🏆 Classement global</button>
+                <button type="button" class="btn btn-secondary" onclick="goToProfileScreen()">⬅️ Retour</button>
             </div>
         </div>
 
@@ -109,7 +173,7 @@
         <div id="pass-screen" class="screen hidden" style="justify-content: center; text-align: center; gap: 20px;">
             <h2 class="screen-title">📱 Tour Suivant !</h2>
             <p id="pass-msg" style="font-size: 16px; color: var(--text-main); line-height: 1.5;"></p>
-            <button class="btn" onclick="startCurrentPlayerTurn()">▶️ Je suis prêt !</button>
+            <button type="button" class="btn" onclick="startCurrentPlayerTurn()">▶️ Je suis prêt !</button>
         </div>
 
         <!-- ÉCRAN CHARGEMENT -->
@@ -129,7 +193,7 @@
                         <span id="score-text">Score : 0</span> | 
                         <span id="streak-text">🔥 0</span>
                     </div>
-                    <button class="btn btn-danger" onclick="confirmQuit()">🛑 Fin</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmQuit()">🛑 Fin</button>
                 </div>
 
                 <div class="question-box">
@@ -153,15 +217,14 @@
 
             <div class="leaderboard" id="leaderboard-container"></div>
 
-            <div>
-                <button class="btn" onclick="resetToSetup()">🔄 Rejouer</button>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button type="button" class="btn" onclick="resetToSetup()">🔄 Rejouer / Salle de jeux</button>
             </div>
         </div>
     </div>
 
     <script type="module" src="./app.js"></script>
     <script>
-      // Gestion des thèmes + persistance locale
       const themeHexMap = {
         '': '#ff1a40',
         'cyan': '#00e5ff',
@@ -190,7 +253,6 @@
       const savedTheme = localStorage.getItem('crimson_quiz_theme');
       if (savedTheme !== null) applyTheme(savedTheme);
 
-      // Bouton rapide pour ouvrir #score-screen et charger Firestore
       document.getElementById('btn-open-leaderboard')?.addEventListener('click', () => {
         document.querySelectorAll('.screen').forEach(s => {
           s.classList.remove('active');
@@ -199,6 +261,7 @@
         const scoreScreen = document.getElementById('score-screen');
         scoreScreen.classList.remove('hidden');
         scoreScreen.classList.add('active');
+        document.getElementById('progress-indicator').innerText = 'Classement';
         document.getElementById('end-title').textContent = '🏆 Classement Global';
         document.getElementById('final-score-text').textContent = 'Top joueurs CRIMSON QUIZ';
         if (typeof window.renderLeaderboard === 'function') {
