@@ -1,8 +1,4 @@
-const SONIC_API_BASE = 'https://sonic-gpt.vercel.app';
-const SONIC_MODEL = 'sonicgpt-1';
-// NE JAMAIS exposer ta vraie clé en public côté navigateur : passe par un proxy backend si nécessaire.
-const SONIC_API_KEY = '';
-
+const AI_API_URL = 'https://christus-s-apis.vercel.app/api/na/ai/gemini';
 const PROFILE_KEY = 'crimson_quiz_profile';
 const TOTAL_TIME = 30;
 
@@ -45,81 +41,6 @@ const loadingMessages = [
   '🔥 Ajustement de la difficulté, prépare-toi...',
   '✨ Analyse des pièges et génération des options...'
 ];
-
-function sonicHeaders() {
-  return {
-    'Content-Type': 'application/json',
-    ...(SONIC_API_KEY ? { Authorization: `Bearer ${SONIC_API_KEY}` } : {})
-  };
-}
-
-async function getSonicConversationId(ownerId) {
-  const listRes = await fetch(
-    `${SONIC_API_BASE}/v1/conversations?ownerId=${encodeURIComponent(ownerId)}&limit=1`,
-    { headers: sonicHeaders() }
-  );
-  if (!listRes.ok) throw new Error(`Sonic conv GET ${listRes.status}`);
-  const list = await listRes.json();
-  if (list.conversations?.length) return list.conversations[0].id;
-
-  const createRes = await fetch(`${SONIC_API_BASE}/v1/conversations`, {
-    method: 'POST',
-    headers: sonicHeaders(),
-    body: JSON.stringify({ model: SONIC_MODEL, ownerId })
-  });
-  if (!createRes.ok) throw new Error(`Sonic conv POST ${createRes.status}`);
-  const created = await createRes.json();
-  return created.id;
-}
-
-async function generateQuestionsWithSonic(prompt, ownerId = 'crimson-quiz:web') {
-  const conversationId = await getSonicConversationId(ownerId);
-
-  const res = await fetch(`${SONIC_API_BASE}/v1/conversations/${conversationId}/messages`, {
-    method: 'POST',
-    headers: sonicHeaders(),
-    body: JSON.stringify({
-      content: prompt,
-      stream: true,
-      callerId: ownerId,
-      callerName: playerProfile.nickname || playerProfile.name || 'Joueur'
-    })
-  });
-  if (!res.ok) throw new Error(`Sonic stream ${res.status}`);
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let text = '';
-  let stepStart = 0;
-
-  const consume = (part) => {
-    const line = part.trim();
-    if (!line.startsWith('data:')) return;
-    let event;
-    try {
-      event = JSON.parse(line.slice(5).trim());
-    } catch {
-      return;
-    }
-    if (event.type === 'delta') text += event.delta;
-    else if (event.type === 'reset') text = text.slice(0, stepStart);
-    else if (event.type === 'tool_call') stepStart = text.length;
-    else if (event.type === 'error') throw new Error(event.error || 'STREAM_ERROR');
-  };
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const parts = buffer.split(/\r?\n\r?\n/);
-    buffer = parts.pop();
-    parts.forEach(consume);
-  }
-  consume(buffer + decoder.decode());
-
-  return parseQuestionsPayload({ answer: text });
-}
 
 function loadSavedProfile() {
   try {
@@ -320,8 +241,16 @@ Structure attendue :
   }
 ]`;
 
-    const ownerId = `crimson:${playerProfile.nickname || playerProfile.name || 'joueur'}`;
-    questionsList = await generateQuestionsWithSonic(prompt, ownerId);
+    const res = await fetch(AI_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+
+    if (!res.ok) throw new Error(`Erreur HTTP Serveur : ${res.status}`);
+
+    const data = await res.json();
+    questionsList = parseQuestionsPayload(data);
 
     clearInterval(loadingInterval);
     loadingInterval = null;
