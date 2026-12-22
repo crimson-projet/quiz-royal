@@ -1,4 +1,4 @@
-const AI_API_URL = 'https://sonic-gpt.vercel.app/';
+const AI_API_URL = 'https://sonic-gpt.vercel.app';
 const PROFILE_KEY = 'crimson_quiz_profile';
 const TOTAL_TIME = 30;
 
