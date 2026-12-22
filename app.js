@@ -1,6 +1,30 @@
-const AI_API_URL = 'https://christus-s-apis.vercel.app/api/na/ai/gemini';
+const AI_API_URL = '/api/quiz';
+const LEGACY_AI_API_URL = 'https://christus-s-apis.vercel.app/api/na/ai/gemini';
 const PROFILE_KEY = 'crimson_quiz_profile';
 const TOTAL_TIME = 30;
+
+const LOCAL_FALLBACK_QUESTIONS = [
+  {
+    question: "Quel protocole sécurise le trafic HTTP sur le web ?",
+    options: ["FTP", "HTTPS", "SMTP", "ICMP"],
+    answer: "HTTPS"
+  },
+  {
+    question: "En JavaScript, quel mot-clé déclare une constante ?",
+    options: ["var", "let", "const", "static"],
+    answer: "const"
+  },
+  {
+    question: "Quel code HTTP indique une ressource interdite ?",
+    options: ["200", "301", "403", "502"],
+    answer: "403"
+  },
+  {
+    question: "Dans Firestore, quelle méthode ajoute un document avec un ID auto ?",
+    options: ["setDoc", "addDoc", "pushDoc", "putDoc"],
+    answer: "addDoc"
+  }
+];
 
 let saveScoreFn = async () => {};
 let fetchLeaderboardFn = async () => [];
@@ -197,6 +221,30 @@ function parseQuestionsPayload(data) {
     }));
 }
 
+async function fetchQuestionsWithFallback(prompt, questionCount) {
+  const endpoints = [AI_API_URL, LEGACY_AI_API_URL];
+  for (const url of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (!res.ok) throw new Error(`HTTP ${res.status} sur ${url}`);
+      const data = await res.json();
+      const parsed = parseQuestionsPayload(data);
+      if (parsed.length) return parsed;
+    } catch (err) {
+      console.warn(`Échec génération via ${url} :`, err);
+    }
+  }
+  return LOCAL_FALLBACK_QUESTIONS.slice(0, Math.min(questionCount, LOCAL_FALLBACK_QUESTIONS.length));
+}
+
 async function startQuizSession() {
   clearAllTimers();
 
@@ -241,16 +289,7 @@ Structure attendue :
   }
 ]`;
 
-    const res = await fetch(AI_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt })
-    });
-
-    if (!res.ok) throw new Error(`Erreur HTTP Serveur : ${res.status}`);
-
-    const data = await res.json();
-    questionsList = parseQuestionsPayload(data);
+    questionsList = await fetchQuestionsWithFallback(prompt, questionCount);
 
     clearInterval(loadingInterval);
     loadingInterval = null;
